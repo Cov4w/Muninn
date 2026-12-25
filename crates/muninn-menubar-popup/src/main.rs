@@ -316,16 +316,31 @@ fn metrics(ui: &mut Ui, s: &MetricSnapshot, history: &VecDeque<[f32; 2]>) {
     }
 }
 
-#[derive(Default)]
-struct Dashboard(Arc<Mutex<Feed>>);
+struct Dashboard {
+    feed: Arc<Mutex<Feed>>,
+    #[cfg(target_os = "macos")]
+    previous: Option<objc2::rc::Retained<objc2_app_kit::NSRunningApplication>>,
+}
 
 impl eframe::App for Dashboard {
+    #[cfg(target_os = "macos")]
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        // Hand back focus before winit destroys the window, unless the user switched apps.
+        if let Some(previous) = &self.previous
+            && objc2_app_kit::NSRunningApplication::currentApplication().isActive()
+            && !previous.isTerminated()
+            && !previous.isHidden()
+        {
+            previous.activateWithOptions(objc2_app_kit::NSApplicationActivationOptions::empty());
+        }
+    }
+
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
         if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
             return;
         }
-        let feed = self.0.lock().unwrap();
+        let feed = self.feed.lock().unwrap();
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
@@ -383,14 +398,19 @@ fn main() -> eframe::Result {
         })),
         ..Default::default()
     };
+    // winit activates even Accessory apps before the app creator runs.
+    let app = Dashboard {
+        feed: Default::default(),
+        #[cfg(target_os = "macos")]
+        previous: objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication(),
+    };
     eframe::run_native(
         "Muninn",
         options,
-        Box::new(|cc| {
+        Box::new(move |cc| {
             let ctx = cc.egui_ctx.clone();
             ctx.set_theme(egui::Theme::Dark);
-            let app = Dashboard::default();
-            let latest = app.0.clone();
+            let latest = app.feed.clone();
             std::thread::spawn(move || {
                 let mut input = std::io::stdin().lock();
                 while let Ok(Some(snapshot)) = read_snapshot(&mut input) {

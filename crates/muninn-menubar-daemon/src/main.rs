@@ -92,9 +92,12 @@ impl App {
             return;
         }
         self.clicked = Some(Instant::now());
-        if self.open.is_some() {
+        if let Some(id) = self.open {
+            let running = self.manager.is_running(id);
             self.close();
-            return;
+            if running {
+                return;
+            }
         }
         match std::env::current_exe().and_then(|exe| {
             self.manager.spawn(&mut Command::new(
@@ -225,6 +228,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load(&home.join(".config/muninn/config.txt"))?;
     let events = EventLoop::<Event>::with_user_event()
         .with_activation_policy(ActivationPolicy::Accessory)
+        .with_activate_ignoring_other_apps(false)
         .build()?;
     let proxy = events.create_proxy();
     TrayIconEvent::set_event_handler(Some(move |event| {

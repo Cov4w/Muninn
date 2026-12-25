@@ -100,6 +100,7 @@ impl PopupManager {
     pub fn close(&mut self, id: PopupId) -> io::Result<()> {
         if let Some(p) = self.current.as_mut().filter(|p| p.id == id)
             && p.input.take().is_some()
+            && p.child.lock().unwrap().try_wait()?.is_none()
         {
             let child = p.child.clone();
             let grace = p.grace;
@@ -109,11 +110,6 @@ impl PopupManager {
             })?;
         }
         Ok(())
-    }
-}
-impl Drop for PopupManager {
-    fn drop(&mut self) {
-        self.current.take();
     }
 }
 
@@ -163,6 +159,18 @@ mod tests {
         }
         panic!("popup did not receive EOF")
     }
+    #[test]
+    fn close_after_exit_is_idempotent() {
+        let mut manager = PopupManager::default();
+        let id = manager.spawn(&mut Command::new("true")).unwrap();
+        let child = manager.current.as_ref().unwrap().child.clone();
+        child.lock().unwrap().wait().unwrap();
+        assert!(!manager.is_running(id));
+        manager.close(id).unwrap();
+        manager.close(id).unwrap();
+        assert!(manager.current.as_ref().unwrap().input.is_none());
+    }
+
     #[test]
     fn stale_events_and_drop() {
         let mut manager = PopupManager::default();
