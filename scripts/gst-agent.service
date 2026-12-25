@@ -1,0 +1,14 @@
+[Unit]
+Description=Gear Server Trace agent
+After=tailscaled.service
+Wants=tailscaled.service
+
+[Service]
+EnvironmentFile=/etc/gear-server-trace/agent.env
+ExecStart=/usr/local/bin/gst-agent --bind ${GST_BIND} --server-id ${GST_SERVER_ID} --keys-file /etc/gear-server-trace/keys.txt --require-whois --allowed-peers ${GST_ALLOWED_PEERS}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

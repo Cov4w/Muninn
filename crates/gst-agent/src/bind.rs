@@ -26,7 +26,26 @@ pub fn validate(ip: IpAddr, allow_loopback: bool) -> Result<(), BindError> {
 
 pub fn bind(addr: SocketAddr, allow_loopback: bool) -> Result<TcpListener, BindError> {
     validate(addr.ip(), allow_loopback)?;
-    TcpListener::bind(addr).map_err(BindError::Io)
+    let listener = TcpListener::bind(addr).map_err(BindError::Io)?;
+    #[cfg(target_os = "linux")]
+    if !addr.ip().is_loopback() {
+        use std::os::fd::AsRawFd;
+        // CGNAT addresses alone cannot distinguish Tailscale from another private network.
+        let name = c"tailscale0".to_bytes_with_nul();
+        if unsafe {
+            libc::setsockopt(
+                listener.as_raw_fd(),
+                libc::SOL_SOCKET,
+                libc::SO_BINDTODEVICE,
+                name.as_ptr().cast(),
+                name.len() as libc::socklen_t,
+            )
+        } != 0
+        {
+            return Err(BindError::Io(io::Error::last_os_error()));
+        }
+    }
+    Ok(listener)
 }
 
 pub trait Whois {

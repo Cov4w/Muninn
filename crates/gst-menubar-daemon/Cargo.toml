@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 gst-protocol.workspace = true
+libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 winit.workspace = true
