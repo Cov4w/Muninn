@@ -8,6 +8,7 @@ use std::{
     collections::HashMap,
     io::{self, BufReader, Write},
     net::{IpAddr, TcpStream},
+    sync::Mutex,
     time::{Duration, Instant},
 };
 use subtle::ConstantTimeEq;
@@ -62,7 +63,7 @@ fn nonce() -> Result<[u8; 32], AuthError> {
     getrandom::fill(&mut bytes).map_err(|_| AuthError::Random)?;
     Ok(bytes)
 }
-fn hex(bytes: &[u8; 32]) -> String {
+pub fn hex(bytes: &[u8; 32]) -> String {
     use std::fmt::Write;
     let mut out = String::with_capacity(64);
     for b in bytes {
@@ -70,7 +71,7 @@ fn hex(bytes: &[u8; 32]) -> String {
     }
     out
 }
-fn decode(s: &str) -> Result<[u8; 32], AuthError> {
+pub fn decode(s: &str) -> Result<[u8; 32], AuthError> {
     if s.len() != 64 || !s.is_ascii() {
         return Err(AuthError::InvalidProof);
     }
@@ -180,6 +181,28 @@ impl Session {
         }
         Ok(())
     }
+    /// Wait for the first byte without shortening the deadline for a partial frame.
+    pub fn readable(&mut self, timeout: Duration) -> Result<bool, AuthError> {
+        use std::io::BufRead;
+        let left = self.remaining()?.min(timeout);
+        if left.is_zero() {
+            return Ok(false);
+        }
+        self.socket.get_ref().set_read_timeout(Some(left))?;
+        match self.socket.fill_buf() {
+            Ok([]) => Err(io::Error::from(io::ErrorKind::UnexpectedEof).into()),
+            Ok(_) => Ok(true),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                ) =>
+            {
+                Ok(false)
+            }
+            Err(e) => Err(e.into()),
+        }
+    }
     pub fn receive(&mut self) -> Result<WireMessage, AuthError> {
         let left = self.remaining()?;
         let msg = framing::receive(&mut self.socket, left)?;
@@ -230,14 +253,17 @@ impl Session {
         self,
         server: &str,
         lookup: impl FnOnce(&str) -> Option<&'a [u8]>,
-        limiter: &mut AuthRateLimiter,
+        limiter: &Mutex<AuthRateLimiter>,
     ) -> Result<Self, AuthError> {
         let ip = self.socket.get_ref().peer_addr()?.ip();
-        if limiter.blocked(ip, Instant::now()) {
+        if limiter.lock().unwrap().blocked(ip, Instant::now()) {
             return Err(AuthError::Blocked);
         }
         let result = self.accept(server, lookup);
-        limiter.record(ip, result.is_ok(), Instant::now());
+        limiter
+            .lock()
+            .unwrap()
+            .record(ip, result.is_ok(), Instant::now());
         result
     }
     fn accept<'a>(
@@ -328,7 +354,7 @@ mod tests {
                 .server(
                     "linux",
                     |id| (id == "mac").then_some(&[9; 32]),
-                    &mut AuthRateLimiter::default(),
+                    &Mutex::default(),
                 )
                 .unwrap();
             assert_eq!(session.state(), &AuthState::Authenticated);
@@ -389,9 +415,8 @@ mod tests {
     #[test]
     fn rejects_wrong_psk() {
         let (server, client) = pair();
-        let task = thread::spawn(move || {
-            server.server("linux", |_| Some(&[1; 32]), &mut AuthRateLimiter::default())
-        });
+        let task =
+            thread::spawn(move || server.server("linux", |_| Some(&[1; 32]), &Mutex::default()));
         assert!(client.client("linux", "mac", &[2; 32]).is_err());
         assert!(matches!(task.join().unwrap(), Err(AuthError::InvalidProof)));
     }

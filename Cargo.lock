@@ -1190,6 +1190,8 @@ name = "gst-agent"
 version = "0.1.0"
 dependencies = [
  "gst-protocol",
+ "libc",
+ "serde_json",
 ]
 
 [[package]]
@@ -1197,6 +1199,7 @@ name = "gst-menubar-daemon"
 version = "0.1.0"
 dependencies = [
  "gst-protocol",
+ "libc",
  "notify-rust",
  "tray-icon",
  "winit",
