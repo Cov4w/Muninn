@@ -1,0 +1,12 @@
+[package]
+name = "gst-menubar-daemon"
+version = "0.1.0"
+edition.workspace = true
+
+[dependencies]
+gst-protocol.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit.workspace = true
+tray-icon = "0.28"
+notify-rust = "4"
