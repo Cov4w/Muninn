@@ -16,7 +16,7 @@ mod tests {
     use super::*;
     #[test]
     fn released_on_drop() {
-        let path = std::env::temp_dir().join(format!("gst-{}.lock", std::process::id()));
+        let path = std::env::temp_dir().join(format!("muninn-{}.lock", std::process::id()));
         let guard = acquire(&path).unwrap();
         assert!(acquire(&path).is_err());
         drop(guard);

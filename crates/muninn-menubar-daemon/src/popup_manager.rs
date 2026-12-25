@@ -16,7 +16,7 @@ struct Popup {
     id: PopupId,
     child: Arc<Mutex<Child>>,
     input: Option<mpsc::SyncSender<()>>,
-    latest: Arc<Mutex<Option<gst_protocol::MetricSnapshot>>>,
+    latest: Arc<Mutex<Option<muninn_protocol::MetricSnapshot>>>,
     grace: Duration,
 }
 
@@ -66,7 +66,7 @@ impl PopupManager {
             while rx.recv().is_ok() {
                 let snapshot = latest.lock().unwrap().take();
                 if let Some(s) = snapshot
-                    && gst_protocol::framing::write_snapshot(&mut input, s).is_err()
+                    && muninn_protocol::framing::write_snapshot(&mut input, s).is_err()
                 {
                     break;
                 }
@@ -86,7 +86,7 @@ impl PopupManager {
             .as_ref()
             .is_some_and(|p| p.id == id && matches!(p.child.lock().unwrap().try_wait(), Ok(None)))
     }
-    pub fn send(&self, id: PopupId, snapshot: gst_protocol::MetricSnapshot) -> io::Result<()> {
+    pub fn send(&self, id: PopupId, snapshot: muninn_protocol::MetricSnapshot) -> io::Result<()> {
         if let Some(p) = self.current.as_ref().filter(|p| p.id == id)
             && let Some(tx) = &p.input
         {

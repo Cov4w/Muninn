@@ -1186,46 +1186,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "gst-agent"
-version = "0.1.0"
-dependencies = [
- "gst-protocol",
- "libc",
- "serde_json",
-]
-
-[[package]]
-name = "gst-menubar-daemon"
-version = "0.1.0"
-dependencies = [
- "gst-protocol",
- "libc",
- "notify-rust",
- "tray-icon",
- "winit",
-]
-
-[[package]]
-name = "gst-menubar-popup"
-version = "0.1.0"
-dependencies = [
- "eframe",
- "gst-protocol",
-]
-
-[[package]]
-name = "gst-protocol"
-version = "0.1.0"
-dependencies = [
- "getrandom",
- "hmac",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
-]
-
-[[package]]
 name = "gtk"
 version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1691,6 +1651,46 @@ dependencies = [
  "png",
  "thiserror 2.0.24",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "muninn-agent"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "muninn-protocol",
+ "serde_json",
+]
+
+[[package]]
+name = "muninn-menubar-daemon"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "muninn-protocol",
+ "notify-rust",
+ "tray-icon",
+ "winit",
+]
+
+[[package]]
+name = "muninn-menubar-popup"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "muninn-protocol",
+]
+
+[[package]]
+name = "muninn-protocol"
+version = "0.1.0"
+dependencies = [
+ "getrandom",
+ "hmac",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
 ]
 
 [[package]]

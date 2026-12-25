@@ -1,8 +1,8 @@
 [package]
-name = "gst-menubar-popup"
+name = "muninn-menubar-popup"
 version = "0.1.0"
 edition.workspace = true
 
 [dependencies]
-gst-protocol.workspace = true
+muninn-protocol.workspace = true
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11"] }

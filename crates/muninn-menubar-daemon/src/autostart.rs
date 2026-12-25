@@ -2,7 +2,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
 };
-const LABEL: &str = "com.cov4.gear-server-trace";
+const LABEL: &str = "com.cov4.muninn";
 fn path(home: &Path) -> PathBuf {
     home.join("Library/LaunchAgents")
         .join(format!("{LABEL}.plist"))
@@ -52,7 +52,7 @@ mod tests {
     #[test]
     fn escapes_and_toggles() {
         assert!(plist("a&<>'\"").contains("a&amp;&lt;&gt;&apos;&quot;"));
-        let home = std::env::temp_dir().join(format!("gst-home-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("muninn-home-{}", std::process::id()));
         fs::create_dir(&home).unwrap();
         set(&home, true).unwrap();
         assert!(enabled(&home));

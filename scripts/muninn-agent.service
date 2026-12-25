@@ -1,0 +1,14 @@
+[Unit]
+Description=Muninn agent
+After=tailscaled.service
+Wants=tailscaled.service
+
+[Service]
+EnvironmentFile=/etc/muninn/agent.env
+ExecStart=/usr/local/bin/muninn-agent --bind ${MUNINN_BIND} --server-id ${MUNINN_SERVER_ID} --keys-file /etc/muninn/keys.txt --require-whois --allowed-peers ${MUNINN_ALLOWED_PEERS}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

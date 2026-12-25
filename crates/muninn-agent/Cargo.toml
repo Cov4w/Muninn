@@ -1,9 +1,9 @@
 [package]
-name = "gst-agent"
+name = "muninn-agent"
 version = "0.1.0"
 edition.workspace = true
 
 [dependencies]
-gst-protocol.workspace = true
+muninn-protocol.workspace = true
 libc = "0.2"
 serde_json = "1"

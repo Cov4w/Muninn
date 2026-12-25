@@ -1,4 +1,4 @@
-use gst_agent::{
+use muninn_agent::{
     bind,
     server::{Server, load_keys},
 };
