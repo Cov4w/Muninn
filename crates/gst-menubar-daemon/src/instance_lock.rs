@@ -20,7 +20,16 @@ mod tests {
         let guard = acquire(&path).unwrap();
         assert!(acquire(&path).is_err());
         drop(guard);
-        acquire(&path).unwrap();
+        // Parallel subprocess tests may briefly hold a forked fd until exec closes O_CLOEXEC.
+        let mut locked = acquire(&path);
+        for _ in 0..10 {
+            if locked.is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            locked = acquire(&path);
+        }
+        locked.unwrap();
         std::fs::remove_file(path).unwrap();
     }
 }
