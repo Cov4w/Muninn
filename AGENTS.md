@@ -6,7 +6,7 @@
 
 ## 1. 프로젝트 개요 및 불변 제약
 
-- **목표**: `cova_linux` 원격 서버의 시스템 리소스(CPU, RAM, Disk, Swap, 온도, 네트워크, Uptime)와 AI 에이전트별 프로세스/리소스 사용량을 macOS 메뉴바에서 실시간 모니터링하고 연결 상태·과부하 알림을 제공하는 초경량 Rust 프로그램(`Muninn`) 개발.
+- **목표**: 원격 Linux 서버의 시스템 리소스(CPU, RAM, Disk, Swap, 온도, 네트워크, Uptime)와 AI 에이전트별 프로세스/리소스 사용량을 macOS 메뉴바에서 실시간 모니터링하고 연결 상태·과부하 알림을 제공하는 초경량 Rust 프로그램(`Muninn`) 개발.
 - **절대 금지 사항**:
   - Electron, WebView, Chromium 기반 UI 사용 금지.
   - `~/orca/gear-battery-trace` 저장소 파일 수정 금지(읽기 참고만 허용).
@@ -24,7 +24,7 @@ sever-trace/ (Cargo Workspace: Muninn)
 │   └── DESIGN.md             # 아키텍처, 기술 스택, 성능 목표, WBS, 다중 라운드 합의안
 ├── crates/
 │   ├── muninn-protocol/         # 공유 와이어 프로토콜 v1, 상한 있는 NDJSON 프레이밍, HMAC 상호 인증
-│   ├── muninn-agent/            # Linux(cova_linux) 수집 데몬 (/proc, /sys, AI 에이전트 트리, systemd)
+│   ├── muninn-agent/            # Linux 원격 서버 수집 데몬 (/proc, /sys, AI 에이전트 트리, systemd)
 │   ├── muninn-menubar-daemon/   # macOS 메뉴바 백그라운드 데몬 (winit, tray-icon, notify-rust, TCP 클라이언트)
 │   └── muninn-menubar-popup/    # macOS 온디맨드 팝업 대시보드 (eframe/egui, 상속 파이프 IPC)
 └── scripts/                  # macOS .app 번들 패키징 및 Linux systemd 설치 스크립트
@@ -73,7 +73,7 @@ cargo build --release --workspace
 
 - **macOS `muninn-menubar-daemon` (유휴, 팝업 닫힘)**: RSS ≤ 5 MB (목표 2~3 MB), 평균 CPU < 0.2%, 바이너리 < 3 MB
 - **macOS `muninn-menubar-popup` (열림)**: 첫 렌더 < 250 ms, RSS ≤ 45 MB (닫힘 시 즉시 0 MB 반환), 변경 시에만 repaint
-- **Linux `muninn-agent` (`cova_linux`)**: RSS ≤ 4 MB (목표 1.5~2.5 MB), 평균 CPU < 0.3% (300+ 프로세스 기준), 바이너리 < 2 MB, 정상 동작 시 디스크 쓰기 0
+- **Linux `muninn-agent` (원격 Linux 서버)**: RSS ≤ 4 MB (목표 1.5~2.5 MB), 평균 CPU < 0.3% (300+ 프로세스 기준), 바이너리 < 2 MB, 정상 동작 시 디스크 쓰기 0
 
 ---
 

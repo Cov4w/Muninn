@@ -11,7 +11,7 @@ if [[ ! -e "$config/agent.env" && ! -L "$config/agent.env" ]]; then
     cat > "$config/agent.env" <<'EOF'
 # Replace with the server's Tailscale IPv4 address and the Mac's exact Node.Name or StableID.
 MUNINN_BIND=100.64.0.2:19480
-MUNINN_SERVER_ID=cova_linux
+MUNINN_SERVER_ID=my-linux-server
 MUNINN_ALLOWED_PEERS=replace-with-mac-stable-id
 EOF
 fi

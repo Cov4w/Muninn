@@ -8,7 +8,7 @@
 
 ## 1. 프로젝트 목표 및 범위
 
-`cova_linux` 원격 서버의 시스템 리소스와 AI 에이전트별 프로세스·리소스 사용량을 macOS 메뉴바에서 실시간으로 모니터링하고, 서버 연결 상태 및 과부하 알림을 제공하는 초경량 Rust 프로그램 `Muninn`를 설계한다.
+원격 Linux 서버의 시스템 리소스와 AI 에이전트별 프로세스·리소스 사용량을 macOS 메뉴바에서 실시간으로 모니터링하고, 서버 연결 상태 및 과부하 알림을 제공하는 초경량 Rust 프로그램 `Muninn`를 설계한다.
 
 ### 핵심 요구사항
 - **모니터링 항목**: CPU, RAM, Disk, Swap, 온도(Temperature), 네트워크(RX/TX), Uptime
@@ -38,7 +38,7 @@
 
 ```mermaid
 flowchart LR
-    subgraph Linux["cova_linux (systemd)"]
+    subgraph Linux["Remote Linux Server (systemd)"]
         PROC["/proc & /sys<br/>(Direct Reader)"] --> COLLECT["muninn-agent Collector<br/>(boot_id, pid, starttime)<br/>Nearest AI-Agent Ancestor"]
         COLLECT --> AUTH_S["Tailscale-bound TCP Server<br/>HMAC-SHA256 Mutual Auth<br/>+ Optional LocalAPI whois"]
     end
@@ -81,7 +81,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | **A. Tailscale TCP + 상한 NDJSON (`std::net`)** | `tokio`/`hyper`/`reqwest` 불필요, 최저 RSS·바이너리 크기, 양방향 제어(2s/5s 전환·Heartbeat) 단순 | 브라우저/HTTP 프록시 호환성 없음(불필요) | **채택** |
 | B. HTTP/1.1 SSE | `curl` 디버깅 용이, 표준 프로토콜 | 단방향(모드 전환 시 별도 요청 필요), HTTP 파서·청크 처리 추가 | 기각 |
-| C. `ssh cova_linux muninn-agent --stdio` | 리스닝 포트 불필요, 기존 SSH 키 재활용 | macOS에 `ssh` 자식 프로세스(~6~10 MB RSS) 상주, `LaunchAgent` 부팅 시 키/에이전트 마찰 | 기각 |
+| C. `ssh <server-host> muninn-agent --stdio` | 리스닝 포트 불필요, 기존 SSH 키 재활용 | macOS에 `ssh` 자식 프로세스(~6~10 MB RSS) 상주, `LaunchAgent` 부팅 시 키/에이전트 마찰 | 기각 |
 | D. gRPC / WebSocket + mTLS (`tonic`+`tokio`+`rustls`) | 강력한 표준 스키마·TLS | 의존성·컴파일 시간·바이너리(+5~10 MB)·RSS(~15~25 MB) 과다 | 기각 |
 
 ### 4.2 인증 및 접근 제어: 다층 방어 (Tailscale ACL + HMAC-SHA256 상호 인증 + LocalAPI `whois`)
@@ -113,7 +113,7 @@ flowchart LR
   - 수집 도중 부모 소실(reparenting to PID 1) 시 고아 프로세스를 안전하게 미분류/단독 처리.
 - **분류 규칙**: 내장 기본 규칙(`claude`, `codex`, `gemini`/`antigravity`, `opencode`, `cursor`, `orca`/`orcad`, `ollama`/`vllm`/`llama-server`) + 사용자 설정 규칙. `node`/`python` 래퍼 실행 프로세스는 `argv[1..]` 스크립트/패키지명까지 매칭(`cmdline` NUL 분리, 4 KiB 상한).
 - **메모리 지표**: 매 주기 `VmRSS` 수집, 선택적 `smaps_rollup`(PSS)는 10초 주기 저빈도 수집.
-- **전용 cgroup v2 보조 검증**: Phase 0.5에서 `cova_linux`의 실제 cgroup 계층 확인 후, 독립 scope/slice가 존재하는 에이전트에 한해 `cpu.stat`/`memory.current` 비교 옵션 검토.
+- **전용 cgroup v2 보조 검증**: Phase 0.5에서 대상 Linux 서버의 실제 cgroup 계층 확인 후, 독립 scope/slice가 존재하는 에이전트에 한해 `cpu.stat`/`memory.current` 비교 옵션 검토.
 - **시스템 리소스 엣지 케이스**:
   - 커널 스레드(`PPID=2` 또는 `PID=2`, `cmdline` 비어 있음) 제외.
   - 디스크: 가상 FS(`tmpfs`, `devtmpfs`, `proc`, `sysfs`, `overlay`, `squashfs`, `fuse.*`) 제외 및 동일 `st_dev` 중복 마운트 제거.
@@ -135,7 +135,7 @@ flowchart LR
 
 ## 5. 성능 목표 (설계 목표 — 미검증)
 
-> 아래 수치는 **설계 목표(Target)**이며, Phase 0.5 스파이크 및 Phase 5 실서버(`cova_linux` ↔ macOS) 프로파일링 전까지 **미검증** 상태로 관리한다.
+> 아래 수치는 **설계 목표(Target)**이며, Phase 0.5 스파이크 및 Phase 5 실서버(Linux ↔ macOS) 프로파일링 전까지 **미검증** 상태로 관리한다.
 
 | 대상 | 지표 | 목표치 | 측정 방법 |
 | --- | --- | --- | --- |
@@ -144,7 +144,7 @@ flowchart LR
 | **macOS `muninn-menubar-daemon`** | 바이너리 크기 | < 3 MB | `ls -lh` (`opt-level="s"`, LTO, strip) |
 | **macOS `muninn-menubar-popup`** (열림) | 첫 렌더 지연 | < 250 ms | 프로세스 spawn → 첫 프레임 로그 타임스탬프 |
 | **macOS `muninn-menubar-popup`** (열림 / 닫힘) | RSS 메모리 | ≤ 45 MB / 닫힘 시 0 MB | 팝업 실행 중·종료 후 프로세스 메모리 확인 |
-| **Linux `muninn-agent`** (`cova_linux`) | RSS 메모리 | ≤ 4 MB (목표 1.5~2.5 MB) | `/proc/<pid>/status` `VmRSS` (release) |
+| **Linux `muninn-agent`** (원격 서버) | RSS 메모리 | ≤ 4 MB (목표 1.5~2.5 MB) | `/proc/<pid>/status` `VmRSS` (release) |
 | **Linux `muninn-agent`** | 평균 CPU | < 0.3% (300+ 프로세스, 2s 주기) | `pidstat -p <pid> 2 30` |
 | **Linux `muninn-agent`** | 바이너리 크기 | < 2 MB | `ls -lh` (release stripped) |
 | **Linux `muninn-agent`** | 정상 동작 디스크 쓰기 | 0 B/s | `/proc/<pid>/io` `write_bytes` 확인 |
@@ -156,12 +156,12 @@ flowchart LR
 | Phase | 작업 내용 | 핵심 산출물 | 완료 기준 (DoD) |
 | --- | --- | --- | --- |
 | **Phase 0** | Cargo Workspace 스캐폴딩, `AGENTS.md` 확정, Git 브랜치 전략 적용 | `Cargo.toml`, 4개 크레이트 뼈대, `rust-toolchain.toml` | `cargo check --workspace` 통과 |
-| **Phase 0.5 (선검증 게이트)** | **고위험 항목 선검증 스파이크** (본 구현 진입 전 필수 통과) | 프로토타입 벤치마크·장애 주입 테스트 결과 | ① 양 OS release 바이너리 크기·RSS 1차 실측 ② HMAC 상호 인증·차단·fail-closed `whois`·재바인딩 검증 ③ `(boot_id, pid, starttime)` 최인접 귀속 & `cova_linux` cgroup 확인 ④ 느린 전송·128 KiB 경계·EOF 잔존 팝업 회수·Wake 리셋 테스트 |
+| **Phase 0.5 (선검증 게이트)** | **고위험 항목 선검증 스파이크** (본 구현 진입 전 필수 통과) | 프로토타입 벤치마크·장애 주입 테스트 결과 | ① 양 OS release 바이너리 크기·RSS 1차 실측 ② HMAC 상호 인증·차단·fail-closed `whois`·재바인딩 검증 ③ `(boot_id, pid, starttime)` 최인접 귀속 & 대상 서버 cgroup 확인 ④ 느린 전송·128 KiB 경계·EOF 잔존 팝업 회수·Wake 리셋 테스트 |
 | **Phase 1** | `muninn-protocol` 구현 | 스키마 v1, 상한 NDJSON 프레이머, HMAC 상호 인증 | 단위 테스트 + 경계/오류 페이로드 테스트 + `clippy` 0경고 |
 | **Phase 2** | `muninn-agent` (Linux 데몬) 구현 | `/proc`·`/sys` 수집기, AI 에이전트 트리 분류기, Tailscale 리스너·재바인딩, `systemd` 유닛 | 픽스처 단위 테스트(PID 교체·부모 소실·중첩 루트·가상 FS 제외) 통과 |
 | **Phase 3** | `muninn-menubar-daemon` 구현 | TCP 클라이언트(적응형 2s/5s, 백오프, Wake 리셋), 트레이 아이콘/타이틀/메뉴, 알림 히스테리시스, `PopupManager`, `flock`, `LaunchAgent` | 연결 끊김·Wake·EOF 회수·히스테리시스 단위 테스트 통과 |
 | **Phase 4** | `muninn-menubar-popup` UI 구현 | `eframe`/`egui` 다크 대시보드(리소스 게이지/바, AI 에이전트 테이블, 연결 상태, 설정) | 상속 파이프 실시간 갱신, 변경 시에만 repaint, 닫힘 시 즉시 종료 확인 |
-| **Phase 5** | 통합 테스트, 프로파일링, 패키징 | `cova_linux` ↔ macOS 실환경 연동, `.app` 번들(`codesign --deep`), `systemd` 설치 스크립트 | 5절 성능 목표 실측 완료, 장시간 안정성(절전/복귀·Tailscale 재시작) 검증 |
+| **Phase 5** | 통합 테스트, 프로파일링, 패키징 | 원격 Linux ↔ macOS 실환경 연동, `.app` 번들(`codesign --deep`), `systemd` 설치 스크립트 | 5절 성능 목표 실측 완료, 장시간 안정성(절전/복귀·Tailscale 재시작) 검증 |
 
 ---
 
@@ -178,7 +178,7 @@ flowchart LR
 ### 남은 미검증 항목 (Phase 0.5 및 Phase 5에서 실측·검증)
 1. 인증 실패 차단·fail-closed `whois`·Tailscale 주소 변경 시 자동 재바인딩 실동작
 2. 느린 전송(slow-loris) 및 128 KiB 경계 패킷 처리
-3. `/proc` 수집 도중 PID 교체 및 부모 프로세스 소실(reparenting) 처리, `cova_linux` 실제 cgroup 계층
+3. `/proc` 수집 도중 PID 교체 및 부모 프로세스 소실(reparenting) 처리, 대상 Linux 서버 실제 cgroup 계층
 4. EOF 후 살아 있는 팝업의 비동기 제한시간 종료·회수 및 이전 세대 이벤트 무시
 5. macOS Sleep/Wake 직후 첫 정상 표본 수신 전 허위 경보 억제
 6. 2-바이너리 `.app` 번들 서명(`codesign --deep`)·실행 및 양 OS release RSS/CPU/바이너리 크기 실측
