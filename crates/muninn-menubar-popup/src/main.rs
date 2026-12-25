@@ -88,14 +88,55 @@ impl Feed {
     }
 }
 
-fn sample_time(ms: u64) -> String {
-    let sec = ms / 1000;
+fn format_hms(secs_in_day: u64) -> String {
     format!(
-        "{:02}:{:02}:{:02} UTC",
-        sec / 3600 % 24,
-        sec / 60 % 60,
-        sec % 60
+        "{:02}:{:02}:{:02}",
+        secs_in_day / 3600 % 24,
+        secs_in_day / 60 % 60,
+        secs_in_day % 60
     )
+}
+
+#[cfg(unix)]
+fn sample_time(ms: u64) -> String {
+    let sec = (ms / 1000) as libc::time_t;
+    let mut tm = std::mem::MaybeUninit::<libc::tm>::uninit();
+    // localtime_r writes tm in full when returning non-null.
+    if !unsafe { libc::localtime_r(&sec, tm.as_mut_ptr()) }.is_null() {
+        let tm = unsafe { tm.assume_init() };
+        return format!("{:02}:{:02}:{:02}", tm.tm_hour, tm.tm_min, tm.tm_sec);
+    }
+    format_hms(ms / 1000)
+}
+
+#[cfg(not(unix))]
+fn sample_time(ms: u64) -> String {
+    format_hms(ms / 1000)
+}
+
+fn status_dot(ui: &mut Ui, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(8., 14.), egui::Sense::hover());
+    ui.painter().circle_filled(rect.center(), 3.5, color);
+}
+
+fn arrow_icon(ui: &mut Ui, down: bool, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(8., 14.), egui::Sense::hover());
+    let c = rect.center();
+    let pts = if down {
+        vec![
+            egui::pos2(c.x - 3.5, c.y - 2.0),
+            egui::pos2(c.x + 3.5, c.y - 2.0),
+            egui::pos2(c.x, c.y + 3.0),
+        ]
+    } else {
+        vec![
+            egui::pos2(c.x - 3.5, c.y + 2.5),
+            egui::pos2(c.x + 3.5, c.y + 2.5),
+            egui::pos2(c.x, c.y - 2.5),
+        ]
+    };
+    ui.painter()
+        .add(egui::Shape::convex_polygon(pts, color, egui::Stroke::NONE));
 }
 
 fn number(text: impl Into<String>) -> RichText {
@@ -222,9 +263,12 @@ fn metrics(ui: &mut Ui, s: &MetricSnapshot, history: &VecDeque<[f32; 2]>) {
     ui.add_space(8.);
     ui.horizontal_wrapped(|ui| {
         ui.strong("Network");
-        ui.colored_label(GREEN, "↓ RX");
+        arrow_icon(ui, true, GREEN);
+        ui.colored_label(GREEN, "RX");
         ui.label(number(format_rate(s.network.rx_bytes_per_sec)));
-        ui.colored_label(ICE, "↑ TX");
+        ui.add_space(4.);
+        arrow_icon(ui, false, ICE);
+        ui.colored_label(ICE, "TX");
         ui.label(number(format_rate(s.network.tx_bytes_per_sec)));
     });
     ui.add_space(5.);
@@ -240,7 +284,8 @@ fn metrics(ui: &mut Ui, s: &MetricSnapshot, history: &VecDeque<[f32; 2]>) {
         ui.heading("AI agents");
         ui.label(number(s.agents.len().to_string()).color(MUTED));
         right(ui, |ui| {
-            ui.colored_label(MUTED, "RSS ↓");
+            arrow_icon(ui, true, MUTED);
+            ui.colored_label(MUTED, "RSS");
         });
     });
     let Some(first) = s.agents.first() else {
@@ -292,10 +337,12 @@ impl eframe::App for Dashboard {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Muninn").size(23.).strong());
                     if let Some(s) = latest {
-                        ui.colored_label(GREEN, "●  Sample");
+                        status_dot(ui, GREEN);
+                        ui.colored_label(GREEN, "Live");
                         ui.label(number(sample_time(s.timestamp_ms)).size(12.).color(MUTED))
-                            .on_hover_text("Last sample");
+                            .on_hover_text("Last updated (local time)");
                     } else {
+                        status_dot(ui, ORANGE);
                         ui.colored_label(ORANGE, "Waiting");
                     }
                     right(ui, |ui| {
@@ -329,6 +376,11 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_min_inner_size([420., 260.])
             .with_inner_size([452., 580.]),
+        #[cfg(target_os = "macos")]
+        event_loop_builder: Some(Box::new(|builder| {
+            use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
+            builder.with_activation_policy(ActivationPolicy::Accessory);
+        })),
         ..Default::default()
     };
     eframe::run_native(
@@ -407,7 +459,8 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(feed.history.len(), 1);
-        assert_eq!(sample_time(86_461_999), "00:01:01 UTC");
+        assert_eq!(format_hms(86_461), "00:01:01");
+        assert_eq!(sample_time(86_461_999).len(), 8);
     }
 
     #[test]

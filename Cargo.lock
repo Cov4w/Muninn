@@ -1678,7 +1678,9 @@ name = "muninn-menubar-popup"
 version = "0.1.0"
 dependencies = [
  "eframe",
+ "libc",
  "muninn-protocol",
+ "winit",
 ]
 
 [[package]]

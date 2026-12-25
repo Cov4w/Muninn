@@ -142,6 +142,7 @@ fn disks(root: &Path, mounts: &str, stat: impl Fn(&Path) -> Option<(u64, Usage)>
                 | "ramfs"
                 | "nsfs"
                 | "binfmt_misc"
+                | "efivarfs"
         ) || kind.starts_with("fuse.")
             || devices.contains(device)
         {
