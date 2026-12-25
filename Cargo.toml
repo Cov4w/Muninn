@@ -1,0 +1,16 @@
+[workspace]
+members = ["crates/gst-protocol", "crates/gst-agent", "crates/gst-menubar-daemon", "crates/gst-menubar-popup"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+
+[workspace.dependencies]
+gst-protocol = { path = "crates/gst-protocol" }
+winit = "0.30.13"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
