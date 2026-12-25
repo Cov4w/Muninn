@@ -1,5 +1,5 @@
 use eframe::egui::{self, Color32, RichText, Ui};
-use gst_protocol::{MetricSnapshot, Usage, framing::read_snapshot};
+use muninn_protocol::{MetricSnapshot, Usage, framing::read_snapshot};
 use std::sync::{Arc, Mutex};
 
 const GREEN: Color32 = Color32::from_rgb(82, 214, 151);
@@ -191,7 +191,7 @@ impl eframe::App for Dashboard {
             )
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.heading("Gear Server Trace");
+                    ui.heading("Muninn");
                     if let Some(s) = latest.as_ref() {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.colored_label(
@@ -218,7 +218,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "Gear Server Trace",
+        "Muninn",
         options,
         Box::new(|cc| {
             let ctx = cc.egui_ctx.clone();

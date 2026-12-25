@@ -3,7 +3,7 @@ use crate::{
     config::Config,
     wake_guard::WakeGuard,
 };
-use gst_protocol::{
+use muninn_protocol::{
     MetricSnapshot, SamplingMode, WireMessage,
     auth::{AuthError, Session},
     framing::HEARTBEAT_LIVENESS,

@@ -1,6 +1,6 @@
 #[cfg(target_os = "macos")]
 use {
-    gst_menubar_daemon::{
+    muninn_menubar_daemon::{
         alerts::{State, percent},
         autostart,
         client::{self, Update},
@@ -8,7 +8,7 @@ use {
         instance_lock,
         popup_manager::{PopupId, PopupManager},
     },
-    gst_protocol::MetricSnapshot,
+    muninn_protocol::MetricSnapshot,
     std::{
         path::PathBuf,
         process::Command,
@@ -58,7 +58,7 @@ struct App {
 #[cfg(target_os = "macos")]
 fn notify(message: &str) {
     if let Err(e) = notify_rust::Notification::new()
-        .summary("Gear Server Trace")
+        .summary("Muninn")
         .body(message)
         .show()
     {
@@ -97,8 +97,9 @@ impl App {
             return;
         }
         match std::env::current_exe().and_then(|exe| {
-            self.manager
-                .spawn(&mut Command::new(exe.with_file_name("gst-menubar-popup")))
+            self.manager.spawn(&mut Command::new(
+                exe.with_file_name("muninn-menubar-popup"),
+            ))
         }) {
             Ok(id) => {
                 self.open = Some(id);
@@ -180,7 +181,7 @@ impl ApplicationHandler<Event> for App {
         self.tray = Some(
             TrayIconBuilder::new()
                 .with_title("○ …")
-                .with_tooltip("Gear Server Trace")
+                .with_tooltip("Muninn")
                 .with_menu(Box::new(menu))
                 .with_menu_on_left_click(false)
                 .with_menu_on_right_click(true)
@@ -219,9 +220,9 @@ impl ApplicationHandler<Event> for App {
 
 #[cfg(target_os = "macos")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let _guard = instance_lock::acquire(&std::env::temp_dir().join("gear-server-trace.lock"))?;
+    let _guard = instance_lock::acquire(&std::env::temp_dir().join("muninn.lock"))?;
     let home = PathBuf::from(std::env::var_os("HOME").ok_or("missing HOME")?);
-    let config = Config::load(&home.join(".config/gear-server-trace/config.txt"))?;
+    let config = Config::load(&home.join(".config/muninn/config.txt"))?;
     let events = EventLoop::<Event>::with_user_event()
         .with_activation_policy(ActivationPolicy::Accessory)
         .build()?;

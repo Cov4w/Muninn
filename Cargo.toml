@@ -1,12 +1,12 @@
 [workspace]
-members = ["crates/gst-protocol", "crates/gst-agent", "crates/gst-menubar-daemon", "crates/gst-menubar-popup"]
+members = ["crates/muninn-protocol", "crates/muninn-agent", "crates/muninn-menubar-daemon", "crates/muninn-menubar-popup"]
 resolver = "3"
 
 [workspace.package]
 edition = "2024"
 
 [workspace.dependencies]
-gst-protocol = { path = "crates/gst-protocol" }
+muninn-protocol = { path = "crates/muninn-protocol" }
 winit = "0.30.13"
 
 [profile.release]

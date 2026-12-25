@@ -1,4 +1,4 @@
-use gst_protocol::auth::{decode, hex};
+use muninn_protocol::auth::{decode, hex};
 use std::{
     collections::HashMap,
     fs,
@@ -21,10 +21,7 @@ pub struct Config {
     pub agent_rss_mb_alert: u64,
 }
 fn invalid() -> io::Error {
-    io::Error::new(
-        io::ErrorKind::InvalidData,
-        "invalid gear-server-trace config",
-    )
+    io::Error::new(io::ErrorKind::InvalidData, "invalid Muninn config")
 }
 impl Config {
     pub fn load(path: &Path) -> io::Result<Self> {
@@ -136,7 +133,7 @@ mod tests {
             "ab".repeat(32)
         );
         let c = Config::parse(&data).unwrap();
-        let path = std::env::temp_dir().join(format!("gst-{}.txt", std::process::id()));
+        let path = std::env::temp_dir().join(format!("muninn-{}.txt", std::process::id()));
         c.save(&path).unwrap();
         assert_eq!(
             fs::metadata(&path).unwrap().permissions().mode() & 0o777,

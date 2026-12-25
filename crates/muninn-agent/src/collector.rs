@@ -1,5 +1,5 @@
 use crate::agent_tree::{Process, ProcessKey, aggregate};
-use gst_protocol::{Disk, MetricSnapshot, Network, Usage};
+use muninn_protocol::{Disk, MetricSnapshot, Network, Usage};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -366,7 +366,7 @@ mod tests {
     use super::*;
     #[test]
     fn linux_fixture() {
-        let root = std::env::temp_dir().join(format!("gst-fixture-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("muninn-fixture-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let put = |path: &str, s: &str| {
             let path = root.join(path);

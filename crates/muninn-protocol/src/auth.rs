@@ -104,8 +104,8 @@ impl Transcript<'_> {
         }
         let mut mac = Hmac::<Sha256>::new_from_slice(key).map_err(|_| AuthError::InvalidProof)?;
         let (domain, first, second) = match role {
-            Role::Client => (b"gst-v1-client", &self.server_nonce, &self.client_nonce),
-            Role::Server => (b"gst-v1-server", &self.client_nonce, &self.server_nonce),
+            Role::Client => (b"muninn-v1-client", &self.server_nonce, &self.client_nonce),
+            Role::Server => (b"muninn-v1-server", &self.client_nonce, &self.server_nonce),
         };
         mac.update(domain);
         // v1 lengths are unsigned big-endian u32 byte counts.
@@ -455,11 +455,11 @@ mod tests {
         let tag = hex(&t.proof(&[3; 32], Role::Client).unwrap());
         assert_eq!(
             tag,
-            "d3379281baabe4f592f68fcf4067c0de7c6da2620b3e96841ee7e52165139e67"
+            "50745bec372276faf95a71e06293df40974ccd2f84f8d990c17d2533edafe327"
         );
         assert_eq!(
             hex(&t.proof(&[3; 32], Role::Server).unwrap()),
-            "f1970e07a0af8c13dfd98d87dc57da2d1b8cb40ebb05e5986862bf2f192f66c0"
+            "f3ec6a0e78509abb038fdc12d49d58c20f0d4727042c8032c4e0de15119560f8"
         );
         assert!(t.verify(&[3; 32], Role::Server, &tag).is_err());
         t.server_nonce = nonce().unwrap();

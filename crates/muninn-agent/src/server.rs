@@ -2,7 +2,7 @@ use crate::{
     bind::{self, Whois},
     collector::Collector,
 };
-use gst_protocol::{
+use muninn_protocol::{
     MetricSnapshot, SamplingMode, WireMessage,
     auth::{AuthError, AuthRateLimiter, Session, decode},
 };
@@ -208,7 +208,7 @@ mod tests {
     use super::*;
     #[test]
     fn private_keys_reject_duplicates_and_bad_hex() {
-        let path = std::env::temp_dir().join(format!("gst-keys-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("muninn-keys-{}", std::process::id()));
         let mut file = fs::File::options()
             .write(true)
             .create_new(true)

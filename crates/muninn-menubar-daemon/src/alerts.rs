@@ -1,5 +1,5 @@
 use crate::{config::Config, wake_guard::WakeGuard};
-use gst_protocol::{MetricSnapshot, Usage};
+use muninn_protocol::{MetricSnapshot, Usage};
 use std::{
     collections::HashMap,
     time::{Duration, Instant},

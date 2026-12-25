@@ -1,4 +1,4 @@
-use gst_protocol::AgentGroupMetrics;
+use muninn_protocol::AgentGroupMetrics;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
