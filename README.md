@@ -1,6 +1,6 @@
 # Muninn
 
-macOS 메뉴바에서 `cova_linux`의 부하와 연결 상태를 확인하고 과부하·연결 변경 알림을 받습니다. 메뉴바 아이콘을 클릭하면 CPU, RAM, Swap, 디스크, 온도, 네트워크, 가동 시간과 RSS 순 AI 에이전트 목록이 열립니다. Esc로 닫습니다.
+macOS 메뉴바에서 원격 Linux 서버의 부하와 연결 상태를 확인하고 과부하·연결 변경 알림을 받습니다. 메뉴바 아이콘을 클릭하면 CPU, RAM, Swap, 디스크, 온도, 네트워크, 가동 시간과 RSS 순 AI 에이전트 목록이 열립니다. Esc로 닫습니다.
 
 Linux의 `muninn-agent`는 `/proc`과 `/sys`를 읽습니다. Mac의 `muninn-menubar-daemon`은 Tailscale TCP 연결에서 기기별 키로 HMAC 상호 인증을 마친 뒤에만 메트릭과 제어 메시지를 교환합니다. 양쪽은 `muninn-protocol`의 128 KiB 제한 NDJSON을 사용합니다. 데몬은 팝업을 열 때만 `muninn-menubar-popup`을 실행하고 stdin으로 표본을 전달합니다. 수집 주기는 팝업을 열면 2초, 닫으면 5초입니다. [설계와 성능 목표](docs/DESIGN.md)
 
@@ -20,10 +20,10 @@ keys=$(mktemp)
 printf 'mac01=%s\n' "$(openssl rand -hex 32)" > "$keys"
 echo "$keys"
 cargo run -p muninn-agent -- --bind 127.0.0.1:19480 --allow-loopback \
-  --server-id cova_linux --keys-file "$keys"
+  --server-id my-linux-server --keys-file "$keys"
 ```
 
-Mac에서 `ssh -N -L 127.0.0.1:19480:127.0.0.1:19480 cova_linux`를 유지합니다. 아래 Mac 설정에 `server_addr=127.0.0.1:19480`과 임시 파일의 키를 사용합니다. 테스트가 끝나면 에이전트와 터널을 중지하고 Linux에서 `rm "$keys"`로 임시 파일을 지웁니다.
+Mac에서 `ssh -N -L 127.0.0.1:19480:127.0.0.1:19480 <server-host>`를 유지합니다. 아래 Mac 설정에 `server_addr=127.0.0.1:19480`과 임시 파일의 키를 사용합니다. 테스트가 끝나면 에이전트와 터널을 중지하고 Linux에서 `rm "$keys"`로 임시 파일을 지웁니다.
 
 ### 운영용 Tailscale 정책
 
@@ -37,7 +37,7 @@ Mac에서 `ssh -N -L 127.0.0.1:19480:127.0.0.1:19480 cova_linux`를 유지합니
 }
 ```
 
-### cova_linux에 설치
+### Linux 서버에 설치
 
 ```sh
 cargo build --release -p muninn-agent
@@ -47,7 +47,7 @@ sudoedit /etc/muninn/agent.env /etc/muninn/keys.txt
 
 설치 스크립트는 첫 인자로 다른 바이너리 경로도 받습니다. 설정 디렉터리는 0700, 새 파일은 0600으로 만들며 기존 설정을 보존합니다.
 
-- `agent.env`에서 `MUNINN_BIND=100.64.0.2:19480`을 서버의 실제 주소로 바꾸고 `MUNINN_SERVER_ID=cova_linux`를 확인합니다. `MUNINN_ALLOWED_PEERS`에는 Mac의 Tailscale StableID 또는 정확한 Node.Name(끝의 점 포함)을 넣습니다. 서비스는 tailscaled의 whois 조회 실패 시 연결을 거절합니다.
+- `agent.env`에서 `MUNINN_BIND=100.64.0.2:19480`을 서버의 실제 주소로 바꾸고 `MUNINN_SERVER_ID=<server-id>`를 지정합니다. `MUNINN_ALLOWED_PEERS`에는 Mac의 Tailscale StableID 또는 정확한 Node.Name(끝의 점 포함)을 넣습니다. 서비스는 tailscaled의 whois 조회 실패 시 연결을 거절합니다.
 - `keys.txt`에 기기별로 `mac01=<64자리 16진수>` 형식의 줄을 추가합니다. `openssl rand -hex 32`로 기기마다 새 키를 생성하고 안전한 경로로 해당 Mac에만 전달합니다. 예시의 꺾쇠는 제외합니다.
 
 ```sh
@@ -71,7 +71,7 @@ nano "$config"
 
 ```ini
 server_addr=100.64.0.2:19480
-server_id=cova_linux
+server_id=my-linux-server
 device_id=mac01
 psk_hex=<64자리 16진수>
 ```
