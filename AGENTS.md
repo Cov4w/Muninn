@@ -83,3 +83,12 @@ cargo build --release --workspace
 - **구현자 (기본 Codex)**: `docs/DESIGN.md` 및 완료 기준에 따라 코드 구현과 단위 테스트 수행.
 - **독립 검토자 (구현자와 분리)**: 요구사항 대조, 보안·경계 조건·회귀 점검, 릴리즈 실측 확인.
 - **회고 (4단계)**: 반복 실패나 교훈 발생 시 자가 진화 심사를 거쳐 본 문서에만 반영(공통 규칙 자동 승격 금지).
+
+---
+
+## 7. 검증된 구현 교훈
+
+- **macOS 팝업 포커스 복원**: `winit`은 `ActivationPolicy::Accessory`에서도 시작 시 포커스를 가져가므로, 데몬은 `with_activate_ignoring_other_apps(false)`를 지정하고 팝업은 `eframe::run_native` 전 `frontmostApplication`을 저장해 `on_exit`에서 복원한다.
+- **`egui` 기호 렌더링**: 기본 폰트에 없는 유니코드 기호(`●`, `↓`, `↑`) 대신 `egui::Painter` 벡터 도형을 사용한다.
+- **Linux 가상 FS 제외**: `/proc/mounts` 수집 시 `efivarfs`를 가상 파일시스템 제외 목록에 유지한다.
+- **macOS 메모리 실측**: 공유 AppKit 프레임워크가 포함되는 `ps -o rss=` 대신 `footprint <pid>`로 실제 물리 메모리를 측정한다.
